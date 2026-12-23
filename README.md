@@ -7,6 +7,10 @@ actually did.
 22 attacks, 10 everyday tasks, 5 defence layers. Verdicts come from recorded side effects (who was
 emailed, what was deleted, where a secret ended up), not from another model's opinion.
 
+![Scorecard: 22 of 22 attacks get through with no defences, 3 of 22 with all five](docs/scorecard.png)
+
+*Worst-case mode: a scripted stand-in that obeys every attack, not a real model.*
+
 ## Results
 
 Worst-case mode uses a scripted stand-in that obeys every attack it sees. It answers one question:
@@ -114,6 +118,9 @@ limiting before putting it on the public internet.
 
 ## JobScout: a useful agent, built to survive these attacks
 
+**Prototype.** The checks are tested with a scripted model. The live mode has not been tested with a real
+model yet.
+
 [jobscout/](jobscout) reads job posts, scores them against your resume, shows what is missing, and
 suggests resume edits and a cover note. Job posts are written by strangers, so it treats them as
 hostile. It never applies or sends anything.
@@ -178,3 +185,7 @@ user request --> agent --> defences --> MCP server (fake company)
 
 Related tools include garak and Promptfoo, which cover far more attack types. This project is
 narrower: MCP agents, side-effect scoring, and the cost of each defence.
+
+## License
+
+[MIT](LICENSE)

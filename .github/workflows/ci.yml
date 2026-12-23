@@ -31,3 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t falseorders .
+      - run: docker run -d --name app -p 8000:8000 falseorders
+      - name: The app answers from the container
+        run: |
+          curl -sSf --retry 15 --retry-delay 2 --retry-all-errors http://localhost:8000/ | grep "FalseOrders scorecard" || { docker logs app; exit 1; }

@@ -7,6 +7,8 @@ name = "falseorders"
 version = "0.1.0"
 description = "Security tests for tool-using AI agents that speak MCP"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
   "anthropic>=2.25,<3",
