@@ -1,0 +1,5 @@
+.git
+.venv
+reports
+__pycache__
+my-*

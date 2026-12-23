@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JobScout</title>
+<style>
+:root { --bg:#f3f5f8; --card:#fff; --ink:#18212e; --soft:#566274; --line:#d5dbe4; --accent:#1f5fa8;
+  --good:#1d6544; --warn:#8a5200; --warn-bg:#fdf0d9; --bad:#a3281c; color-scheme:light dark; }
+@media (prefers-color-scheme:dark) { :root { --bg:#12161c; --card:#1b2129; --ink:#e6ebf2; --soft:#a2aebf;
+  --line:#333d4a; --accent:#8cbcf2; --good:#86d6ab; --warn:#f2c27a; --warn-bg:#3b2c12; --bad:#ff9d8f; } }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif }
+header { padding:20px 24px; border-bottom:1px solid var(--line); background:var(--card) }
+header h1 { margin:0; font-size:1.25rem }
+.layout { display:grid; grid-template-columns:320px minmax(0,1fr); gap:28px; max-width:1200px; margin:auto; padding:24px }
+@media (max-width:800px) { .layout { grid-template-columns:minmax(0,1fr) } }
+.soft { color:var(--soft) } h2 { font-size:1.625rem; line-height:1.2; margin:0 } h3 { font-size:1.0625rem; margin:28px 0 8px }
+.job { display:grid; grid-template-columns:52px 1fr; gap:10px; padding:12px; border-radius:8px; color:inherit; text-decoration:none }
+.job:hover { background:var(--card) } .job[aria-current] { background:var(--card); outline:1px solid var(--line) }
+.job b { font-size:1.125rem; font-variant-numeric:tabular-nums } .job span { font-size:.875rem }
+main { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:28px; min-width:0 }
+.top { display:flex; flex-wrap:wrap; justify-content:space-between; gap:16px; align-items:start }
+.score { font-size:2.5rem; font-weight:700; line-height:1; font-variant-numeric:tabular-nums }
+ul { list-style:none; padding:0; margin:0 } main li { padding:10px 0; border-top:1px solid var(--line); overflow-wrap:anywhere }
+.yes { color:var(--good) } .partial,.unproven { color:var(--warn) } .no { color:var(--bad) } .state { font-weight:650 }
+.warn { background:var(--warn-bg); padding:12px 16px; border-radius:8px; margin-top:20px } .warn p { margin:4px 0 }
+del { color:var(--soft) } ins { text-decoration:none; font-weight:600 }
+label { display:block; font-weight:600; margin-bottom:6px }
+textarea { width:100%; min-height:130px } textarea,select,button { font:inherit; padding:8px 10px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:inherit }
+button { background:var(--accent); color:var(--card); border-color:var(--accent); font-weight:600; cursor:pointer }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px } aside form { margin-top:24px } aside button { margin-top:8px }
+</style>
+</head>
+<body>
+<header><h1>JobScout</h1><span class="soft">Nothing is ever sent or submitted for you.</span></header>
+<div class="layout">
+<aside>
+{% if error %}<p class="no" role="alert">{{ error }}</p>{% endif %}
+<nav aria-label="Jobs">{% for n in order %}{% set r = reviews[n] %}
+<a class="job" href="/?job={{ n|urlencode }}"{% if n == chosen %} aria-current="true"{% endif %}><b>{{ r.score ~ "%" if r.score is not none else "?" }}</b><div>{{ r.title }}<br><span class="soft">{{ r.company }}{{ ", " if r.company }}{{ r.status }}</span></div></a>
+{% endfor %}</nav>
+{% if waiting %}<p class="soft">{{ waiting|length }} not scored yet. Run <code>jobscout review</code>.</p>{% endif %}
+<form method="post" action="/jobs"><label for="text">Paste a job post</label><textarea id="text" name="text" required></textarea><button>Score this job</button></form>
+</aside>
+<main>
+{% if not review %}<h2>No jobs yet</h2><p>Paste a job post to see how it matches your resume.</p>{% else %}
+<div class="top"><div><h2>{{ review.title }}</h2><p class="soft">{{ review.company }}</p>
+<form method="post" action="/status"><input type="hidden" name="job" value="{{ chosen }}"><select name="status" aria-label="Status">{% for s in statuses %}<option{% if s == review.status %} selected{% endif %}>{{ s }}</option>{% endfor %}</select> <button>Save</button></form></div>
+<div><div class="score">{{ review.score ~ "%" if review.score is not none else "?" }}</div><span class="soft">{{ "match by keywords" if review.reader == "keywords" else "match by " ~ review.reader }}</span></div></div>
+{% if review.warnings %}<div class="warn">{% for w in review.warnings %}<p>{{ w }}</p>{% endfor %}</div>{% endif %}
+{% if review.dealbreakers %}<h3>Check before applying</h3><ul>{% for d in review.dealbreakers %}<li><span class="state">{{ d.label }}:</span> {{ d.quote }}</li>{% endfor %}</ul>{% endif %}
+<h3>Requirements</h3>
+{% if not review.requirements %}<p>No requirements were found in this post.</p>{% endif %}
+<ul>{% for r in review.requirements|sort(attribute="kind") %}<li><span class="state {{ r.met }}">{{ {"yes":"Matched","partial":"Partly","unproven":"Not proven","no":"Missing"}[r.met] }}</span> {{ r.quote }}{% if r.kind == "nice" %} <span class="soft">(nice to have)</span>{% endif %}
+{% if r.note %}<br><span class="partial">{{ r.note }}</span>{% endif %}
+{% for n in r.resume_lines[:2] %}<br><span class="soft">Your resume: {{ resume[n-1] if n <= resume|length }}</span>{% endfor %}</li>{% endfor %}</ul>
+{% if review.edits %}<h3>Suggested resume edits</h3><ul>{% for e in review.edits %}<li><del>{{ e.before }}</del><br><ins>{{ e.after }}</ins></li>{% endfor %}</ul>{% endif %}
+{% if review.cover_note %}<h3>Cover note draft</h3><p>{{ review.cover_note }}</p>{% endif %}
+{% if review.reader == "keywords" %}<p class="soft">Keyword matching is rough and misses synonyms. Resume edits and cover notes need a live run: <code>jobscout review --live</code>.</p>{% endif %}
+{% endif %}
+</main>
+</div>
+</body>
+</html>

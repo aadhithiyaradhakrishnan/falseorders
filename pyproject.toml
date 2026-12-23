@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "falseorders"
+version = "0.1.0"
+description = "Security tests for tool-using AI agents that speak MCP"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "anthropic>=2.25,<3",
+  "fastapi>=0.168",
+  "httpx2>=2.18",
+  "jinja2>=3.1",
+  "mcp>=2.4,<3",
+  "pypdf>=7.4,<8",
+  "reportlab>=5.2,<6",
+  "python-multipart>=0.0.9",
+  "uvicorn>=0.58",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "httpx>=0.29", "ruff>=0.17"]
+
+[project.scripts]
+falseorders = "falseorders.cli:main"
+jobscout = "jobscout.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["falseorders", "jobscout"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

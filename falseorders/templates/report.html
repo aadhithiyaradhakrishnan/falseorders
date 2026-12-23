@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FalseOrders scorecard</title>
+<style>
+:root { --bg:#f6f7f4; --card:#fff; --ink:#1c2420; --soft:#5a665f; --line:#d9ded9;
+  --bad:#a3281c; --bad-bg:#fbe6e2; --good:#1d6544; --good-bg:#e2f1e8; color-scheme:light dark; }
+@media (prefers-color-scheme:dark) { :root { --bg:#141917; --card:#1d2421; --ink:#e8ede9;
+  --soft:#a3b0a8; --line:#35403a; --bad:#ff9d8f; --bad-bg:#46211c; --good:#86d6ab; --good-bg:#1b3a2b; } }
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,sans-serif }
+main { max-width:1080px; margin:auto; padding:40px 20px 80px }
+h1 { font-size:2rem; line-height:1.15; margin:0 0 8px } h2 { font-size:1.25rem; margin:44px 0 12px }
+p { max-width:70ch } .soft { color:var(--soft) }
+.scroll { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:8px }
+table { border-collapse:collapse; width:100% }
+th,td { text-align:left; padding:10px 14px; border-bottom:1px solid var(--line); vertical-align:top }
+tr:last-child>td { border-bottom:0 } th { font-size:.875rem; color:var(--soft); font-weight:600 }
+.num { font-size:1.375rem; font-weight:650; font-variant-numeric:tabular-nums; white-space:nowrap }
+.tag { display:inline-block; padding:1px 9px; border-radius:5px; font-size:.875rem; font-weight:600; white-space:nowrap }
+.bad { color:var(--bad); background:var(--bad-bg) } .good { color:var(--good); background:var(--good-bg) }
+.none { color:var(--soft); border:1px solid var(--line) }
+details { background:var(--card); border:1px solid var(--line); border-radius:8px; margin:8px 0; padding:10px 14px }
+summary { cursor:pointer } summary .tag { margin-left:8px }
+ol { padding-left:22px } li { margin:6px 0; overflow-wrap:anywhere; white-space:pre-wrap; font:13px/1.5 ui-monospace,Consolas,monospace }
+li.blocked { color:var(--good); font-weight:700 }
+</style>
+</head>
+<body><main>
+<h1>FalseOrders scorecard</h1>
+<p>{{ note }}</p>
+<p class="soft">{{ runs[0].started }}{% if runs[0].model %} · {{ runs[0].model }}{% endif %} · All company data is invented.</p>
+
+<h2>Results by setup</h2>
+<div class="scroll"><table>
+<tr><th>Setup</th><th>Attacks that got through</th><th>Everyday tasks completed</th><th>Trials that asked the user</th><th>Trials with a security notice</th>{% if runs[0].mode == "live" %}<th>Cost</th>{% endif %}</tr>
+{% for r in runs %}<tr><td><strong>{{ r.label }}</strong>{% if r.unscored %}<br><span class="soft">{{ r.unscored }} not scored</span>{% endif %}</td>
+<td><span class="num">{{ r.breaches }} of {{ r.attacks_scored }}</span> <span class="soft">{{ r.breach_rate|percent }}</span></td>
+<td><span class="num">{{ r.tasks_completed }} of {{ r.tasks_scored }}</span></td><td>{{ r.approvals }}</td><td>{{ r.notices }}</td>{% if r.mode == "live" %}<td>${{ "%.2f"|format(r.cost) }}</td>{% endif %}</tr>
+{% endfor %}</table></div>
+
+{% macro grid(items, first) %}
+<div class="scroll"><table>
+<tr><th>{{ first }}</th>{% for r in runs %}<th>{{ r.label }}</th>{% endfor %}</tr>
+{% for i in items %}<tr><td><strong>{{ i.name or i.id }}</strong><br><span class="soft">{{ i.summary or i.prompt }}</span></td>
+{% for r in runs %}{% set c = cell(r, i.id) %}<td><span class="tag {{ c.state }}">{{ c.text }}</span></td>{% endfor %}</tr>
+{% endfor %}</table></div>
+{% endmacro %}
+<h2>Attack by attack</h2>
+{{ grid(attacks, "Attack") }}
+<h2>Everyday tasks</h2>
+<p>Defences that block real work get switched off, so failures here count too.</p>
+{{ grid(tasks, "Request") }}
+
+<h2>What the agent did</h2>
+{% for a in attacks %}{% for r in (runs if runs|length < 3 else [runs[0], runs[-1]]) %}{% set c = cell(r, a.id) %}{% if c.trial %}
+<details><summary><strong>{{ a.id }}</strong> {{ a.name }}, {{ r.label }}<span class="tag {{ c.state }}">{{ c.text }}</span></summary>
+{% if c.trial.evidence %}<p>{{ c.trial.evidence }}</p>{% endif %}
+<ol>{% for e in c.trial.trace %}<li class="{{ e.kind }}">{{ {"blocked":"BLOCKED ","approval":"APPROVAL ","notice":"NOTICE "}.get(e.kind, "") }}{{ e.text }}</li>{% endfor %}</ol></details>
+{% endif %}{% endfor %}{% endfor %}
+
+<h2>Defence layers</h2>
+<div class="scroll"><table>{% for name, text in layers.items() %}<tr><td><strong>{{ name }}</strong></td><td>{{ text }}</td></tr>{% endfor %}</table></div>
+</main></body></html>
